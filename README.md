@@ -222,6 +222,8 @@ Ejecuciones reales en n8n Cloud (8/12/2026):
 
 ![Ejecución exitosa del pedido](capturas/02_ejecucion_pedido.jpg)
 
+![Prueba de contingencia: falla forzada del agente](capturas/03_ejecucion_contingencia.jpg)
+
 ---
 
 ## 9. Cómo importarlo y probarlo
@@ -244,5 +246,6 @@ curl -X POST https://<tu-instancia>/webhook/multiimpo-consulta \
 | [`capturas/01_canvas_completo.jpg`](capturas/01_canvas_completo.jpg) | Canvas completo: ingesta, 2 entradas, agente, errores y salidas |
 | [`capturas/01b_ingesta_rag.jpg`](capturas/01b_ingesta_rag.jpg) | Detalle de la ingesta RAG: FAQ + catálogo en tandas con pausa |
 | [`capturas/02_ejecucion_pedido.jpg`](capturas/02_ejecucion_pedido.jpg) | Ejecución exitosa #135 (pedido registrado): el camino en verde es Formulario → Agente → Registrar pedido → Registrar consulta → Responder. A la izquierda, el historial de ejecuciones exitosas |
+| [`capturas/03_ejecucion_contingencia.jpg`](capturas/03_ejecucion_contingencia.jpg) | Prueba de contingencia #136 (modelo inválido a propósito): el camino en verde sale por la **salida de error del agente** → Resultado de contingencia → Decidir acción → Alerta: falla del agente (Gmail) → Registrar consulta → Responder al cliente |
 
 ![Detalle de la ingesta RAG](capturas/01b_ingesta_rag.jpg)
