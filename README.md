@@ -29,9 +29,9 @@ Un agente responde al instante y las 24 horas, usando solo información oficial 
 | Tiempo manual por consulta | leer, buscar precio/envío, responder | 3 min |
 | Tiempo total manual | 40 × 3 min | 2 h/día ≈ 44 h/mes (22 días hábiles) |
 | Consultas que resuelve el agente sin humano | FAQ + precios + stock (las derivaciones las sigue viendo el equipo) | 60 % |
-| **Horas liberadas** | 44 h × 60 % | **≈ 26 h/mes** |
+| **Horas liberadas** | 44 h × 60 % | **≈ 26,4 h/mes** |
 | Valor de la hora de atención | sueldo + cargas, estimado | $6.000 ARS |
-| **Ahorro mensual** | 26 h × $6.000 | **≈ $158.000 ARS/mes** |
+| **Ahorro mensual** | 26,4 h × $6.000 | **≈ $158.400 ARS/mes** |
 | Costo del LLM | ~2.000 tokens por consulta × 880 consultas/mes con Gemini Flash-Lite | menos de USD 1/mes |
 | Costo de n8n Cloud | plan inicial | ≈ USD 24/mes |
 
