@@ -4,7 +4,7 @@
 
 Multiimpo vende audio y accesorios para autos y artículos para el hogar por WhatsApp, web y Mercado Libre. Este proyecto automatiza la **primera atención de las consultas que llegan por la web** (chat embebido y formulario de contacto). Un agente de IA consulta una base de conocimiento (preguntas frecuentes + catálogo real de productos) y **decide qué hacer** con cada mensaje: responder, registrar un pedido o derivar el caso a una persona del equipo.
 
-![Canvas del workflow](capturas/01_canvas_completo.png)
+![Canvas del workflow](capturas/01_canvas_completo.jpg)
 
 ---
 
@@ -219,7 +219,7 @@ Ejecuciones reales en n8n Cloud (8/12/2026):
 1. **El producto no aparecía en la búsqueda.** Con FAQ y catálogo en un mismo índice, las FAQ ocupaban casi todos los resultados → se separaron en dos colecciones y dos herramientas (`buscar_faq` y `buscar_catalogo`).
 2. **Error 429 de Gemini (cuota gratuita: 100 embeddings por minuto).** Al indexar los 248 productos de una sola vez, parte del catálogo no se indexaba y las consultas siguientes fallaban por cuota. Se agregó un bucle **"Tandas de 80 productos" + "Pausa 65 s"**. Cuando la búsqueda falló por la cuota, el agente **no inventó nada**: le pidió al cliente que confirmara el producto. Es un ejemplo real del manejo de errores en la herramienta.
 
-![Ejecución exitosa del pedido](capturas/02_ejecucion_pedido.png)
+![Ejecución exitosa del pedido](capturas/02_ejecucion_pedido.jpg)
 
 ---
 
@@ -240,6 +240,8 @@ curl -X POST https://<tu-instancia>/webhook/multiimpo-consulta \
 
 | Archivo | Qué muestra |
 |---|---|
-| [`capturas/01_canvas_completo.png`](capturas/01_canvas_completo.png) | Canvas completo: ingesta, 2 entradas, agente, errores y salidas |
-| [`capturas/02_ejecucion_pedido.png`](capturas/02_ejecucion_pedido.png) | Ejecución exitosa: pedido registrado (camino `registrar_pedido`) |
-| [`capturas/03_registro_sheets.png`](capturas/03_registro_sheets.png) | Filas generadas en Google Sheets (`Consultas_IA`) |
+| [`capturas/01_canvas_completo.jpg`](capturas/01_canvas_completo.jpg) | Canvas completo: ingesta, 2 entradas, agente, errores y salidas |
+| [`capturas/01b_ingesta_rag.jpg`](capturas/01b_ingesta_rag.jpg) | Detalle de la ingesta RAG: FAQ + catálogo en tandas con pausa |
+| [`capturas/02_ejecucion_pedido.jpg`](capturas/02_ejecucion_pedido.jpg) | Ejecución exitosa #135 (pedido registrado): el camino en verde es Formulario → Agente → Registrar pedido → Registrar consulta → Responder. A la izquierda, el historial de ejecuciones exitosas |
+
+![Detalle de la ingesta RAG](capturas/01b_ingesta_rag.jpg)
