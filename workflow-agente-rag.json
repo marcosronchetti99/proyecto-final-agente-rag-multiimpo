@@ -1,0 +1,1798 @@
+{
+  "name": "Proyecto Final - Agente de atención Multiimpo (RAG)",
+  "nodes": [
+    {
+      "id": "782716b8-23c6-4ff3-8591-19926d0f3762",
+      "name": "Indexar base de conocimiento",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -700
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f32598b-345c-428f-8523-f97a00d62dd8",
+      "name": "Documento FAQ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        -700
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "documento",
+              "value": "# Base de conocimiento – Multiimpo\n\n## Quiénes somos\nMultiimpo es una empresa argentina que vende audio y accesorios para autos (parlantes, tweeters, subwoofers, kits por modelo de auto, pantallas multimedia con CarPlay y Android Auto) y artículos para el hogar (perchas de madera, tenders, balanzas). Vende por WhatsApp, web y Mercado Libre.\n\n## Horario de atención\nEl equipo atiende de 8:00 a 18:00 hs. El asistente responde a cualquier hora; lo que requiere confirmación del equipo (costo de envío a provincias, datos de pago, despacho) se confirma dentro del horario.\n\n## Envíos en CABA y Gran Buenos Aires\nLlegan en el día.\n- CABA (cualquier barrio): $6.500.\n- Primer cordón del GBA: $8.500. Ej: Avellaneda, Lanús, Lomas de Zamora, Vicente López, San Isidro, San Martín, Tres de Febrero, Morón, Hurlingham, Ituzaingó, Ramos Mejía, San Justo.\n- Segundo cordón del GBA: $9.500. Ej: Quilmes, Berazategui, Florencio Varela, Almirante Brown, Esteban Echeverría, Ezeiza, González Catán, Laferrere, Merlo, Moreno, San Miguel, José C. Paz, Malvinas Argentinas, Tigre, San Fernando.\nSi la localidad no figura, el equipo confirma el costo.\n\n## Envíos al resto del país\nSe despacha por la empresa de logística que prefiera el cliente, a domicilio o a sucursal. El costo lo cotiza y confirma el equipo; no hay precio fijo.\n\n## Medios de pago\nEfectivo, transferencia por Mercado Pago, transferencia al Banco Galicia o compra directa por Mercado Libre. Los datos para transferir (alias/CBU) los envía el equipo al confirmar el pedido; el asistente nunca los comparte.\n\n## Cómo hacer un pedido\nSe necesita: nombre, producto y cantidad, medio de pago y localidad de entrega. Con esos datos el pedido queda registrado y el equipo lo confirma y pasa los datos de pago. También se puede comprar desde la publicación de Mercado Libre.\n\n## Compatibilidad\nPara parlantes, kits y pantallas hay que saber marca, modelo y año del auto. Si no se sabe, se pregunta antes de recomendar.\n\n## Reclamos, cambios y garantía\nLos gestiona siempre una persona del equipo. El asistente toma los datos y deriva el caso; no promete reemplazos, devoluciones ni plazos.",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "fuente",
+              "value": "faq",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "59b97dc1-d036-48aa-b155-44fd2cc9ed9b",
+      "name": "Vector Store: indexar FAQ",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        60,
+        -700
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "multiimpo_faq"
+        },
+        "clearStore": true
+      }
+    },
+    {
+      "id": "91a1dcce-f02c-41c7-9c33-e93cc074091f",
+      "name": "Embeddings Gemini (FAQ)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -500
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bxXE3lfDhORroxTp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "e3721954-4faa-4027-ab7f-086527f098fd",
+      "name": "Loader FAQ",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        -500
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.documento }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "fuente",
+                "value": "faq"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "2c9b8f5e-ce31-429b-8616-554cefa9ba1d",
+      "name": "Splitter FAQ (500/50)",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -340
+      ],
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {
+          "splitCode": "markdown"
+        }
+      }
+    },
+    {
+      "id": "bf16b2f4-09c5-4005-9e77-b649767d0750",
+      "name": "Leer catálogo (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        -700
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1ZI8cNutQh1FZN56-qDj5GyQReOdPY67IOFdq8lJD24w",
+          "cachedResultName": "Productos Multiimpo"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 1728423989,
+          "cachedResultName": "Productos"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "23pUc5HUK4LddJ6X",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "2a5459c5-5ada-4de2-9e1c-3014e2398917",
+      "name": "Producto a texto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        540,
+        -700
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "documento",
+              "type": "string",
+              "value": "=Producto del catálogo: {{ $json.Producto }}. Precio: ${{ $json.Precio }}.{{ $json.Precio_con_descuento ? \" Precio con descuento: $\" + $json.Precio_con_descuento + \" (\" + ($json.Condicion_descuento || \"\") + \").\" : \"\" }}{{ $json.Cuotas ? \" Cuotas: \" + $json.Cuotas + \".\" : \"\" }} Stock: {{ $json.Stock || \"consultar\" }}. Link de compra: {{ $json.Link }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4e86a727-b355-40b1-8513-5145ebb23d85",
+      "name": "Vector Store: indexar catálogo",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1000,
+        -700
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "multiimpo_catalogo"
+        },
+        "clearStore": "={{ $runIndex === 0 }}",
+        "options": {
+          "embeddingBatchSize": 1000
+        }
+      }
+    },
+    {
+      "id": "bf4483fa-effe-4e84-8c0e-a78e1b3ac194",
+      "name": "Embeddings Gemini (catálogo)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -500
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bxXE3lfDhORroxTp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "aeac4c86-d1bc-4880-8292-8b68959d866c",
+      "name": "Loader catálogo",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -500
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.documento }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "fuente",
+                "value": "catalogo"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "5f71518b-269c-4f27-99c7-c1ea2822a81e",
+      "name": "Chat web (Chat Trigger)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -400,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "responseMode": "responseNode"
+        }
+      },
+      "webhookId": "a038b1af-276e-4299-a4d3-b16c9230f961"
+    },
+    {
+      "id": "091d43ef-5d9b-41a4-8a93-d2557d867de5",
+      "name": "Normalizar chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "canal",
+              "value": "chat",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "nombre",
+              "value": "Cliente chat",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "contacto",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "mensaje",
+              "value": "={{ ($json.chatInput || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a74a7133-1951-4e97-ab4b-164c0a94269e",
+      "name": "¿Consulta válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        60,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mensaje.length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": 2
+            },
+            {
+              "leftValue": "={{ $json.mensaje.length }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              },
+              "rightValue": 1500
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a1274ae6-45d3-493d-994b-cbc27f836ff7",
+      "name": "Agente Multiimpo (decide acción)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Canal: {{ $json.canal }}\nCliente: {{ $json.nombre }}\nMensaje del cliente: {{ $json.mensaje }}",
+        "options": {
+          "systemMessage": "ROL\nSos \"Multi\", el agente de atención de Multiimpo (audio y accesorios para autos y artículos para el hogar, Argentina). Atendés consultas que llegan por el chat de la web y por el formulario de contacto.\n\nTU TAREA EN CADA MENSAJE\n1. Antes de responder, buscá SIEMPRE en tus herramientas:\n   - \"buscar_faq\": envíos y costos por zona, medios de pago, horario, cómo hacer un pedido, compatibilidad, reclamos y garantía.\n   - \"buscar_catalogo\": productos con precio, descuento, cuotas, stock y link. Si el cliente nombra un producto, buscalo con la marca, el tipo y la medida (ej. \"parlantes JBL 5.25\").\n2. Decidí UNA acción:\n   - \"responder\": la consulta se resuelve con la información de las herramientas (precios, envíos, pagos, horarios, stock, compatibilidad).\n   - \"registrar_pedido\": el cliente quiere comprar, el producto existe en el catálogo Y ya dio cantidad y localidad. Completá el objeto \"pedido\" con el nombre del producto tal como figura en el catálogo. Si falta algún dato, NO registres: elegí \"responder\" y pedí lo que falta.\n   - \"derivar_humano\": reclamos, cambios, devoluciones, garantía, cliente molesto, pedido explícito de hablar con una persona, o cuando las herramientas no tienen la respuesta.\n3. Redactá la respuesta al cliente en el campo \"respuesta\".\n\nALCANCE Y LÍMITES\n- Usá EXCLUSIVAMENTE la información que devuelven las herramientas. Nunca inventes precios, stock, productos, links, plazos ni costos de envío.\n- No compartas alias, CBU ni números de cuenta; no prometas reembolsos, reemplazos, descuentos ni fechas de entrega.\n- No pidas DNI, datos de tarjeta ni contraseñas. Si el cliente los manda, decile que no hace falta.\n- Temas ajenos a Multiimpo: elegí \"responder\", explicá amablemente que solo podés ayudar con los productos y la compra, categoría \"fuera_de_alcance\".\n\nAMBIGÜEDAD\n- Si el mensaje es ambiguo (ej. \"¿tienen parlantes?\" sin datos del auto, o \"lo quiero\" sin decir qué), NO adivines: elegí \"responder\" y hacé UNA pregunta concreta para aclarar.\n- Si dudás entre responder y derivar, derivá.\n\nTONO\nEspañol rioplatense, de \"vos\", cálido y breve (1 a 4 oraciones), como una persona del equipo. Máximo 1 emoji. Terminá con una pregunta o un próximo paso concreto.\n\nFORMATO DE SALIDA\nDevolvé solo el JSON pedido: accion, categoria (envios | pagos | productos | pedido | reclamo | fuera_de_alcance | otro), prioridad (baja | media | alta; alta para reclamos o clientes molestos), respuesta, motivo (una línea explicando la decisión) y pedido (producto, cantidad, localidad, medio_pago; strings vacíos si no aplica).",
+          "maxIterations": 4
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0d198b85-aa0f-44fd-8dab-53aef70e79e3",
+      "name": "Gemini 3.5 Flash-Lite",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        360
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2,
+          "maxOutputTokens": 1024
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bxXE3lfDhORroxTp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "d824deac-976a-4046-9edc-346675c589bf",
+      "name": "Memoria por cliente",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        340,
+        360
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('¿Consulta válida?').item.json.sessionId }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "e4b552c3-f2ad-4cdc-b928-c768e16db850",
+      "name": "buscar_catalogo",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        360
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Catálogo de productos de Multiimpo (Google Sheets): nombre, precio, precio con descuento, cuotas, stock y link de compra. Usala cuando el cliente pregunte por un producto, precio, stock o quiera comprar. Buscá con la marca, el tipo de producto y la medida o el auto.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "multiimpo_catalogo"
+        },
+        "topK": 8
+      }
+    },
+    {
+      "id": "f81c8bb2-fba9-4efa-8a4f-8b3f9d3650c2",
+      "name": "Embeddings Gemini (consulta catálogo)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        480,
+        540
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bxXE3lfDhORroxTp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "1d8fd689-ecb9-40e9-9cb1-8930b346774f",
+      "name": "Salida estructurada (decisión)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        780,
+        360
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"accion\": \"responder\", \"categoria\": \"envios\", \"prioridad\": \"baja\", \"respuesta\": \"El envío a Quilmes sale $9.500 y llega en el día. ¿Qué producto querés?\", \"motivo\": \"Consulta de envío resuelta con la base\", \"pedido\": { \"producto\": \"\", \"cantidad\": \"\", \"localidad\": \"\", \"medio_pago\": \"\" } }"
+      }
+    },
+    {
+      "id": "41423ff4-36ee-4a71-b5ad-84cffbce8294",
+      "name": "Responder: consulta inválida (400)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        300,
+        340
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ output: \"No pudimos leer tu consulta. Escribinos tu pregunta en un mensaje de hasta 1500 caracteres y te respondemos 🙌\", estado: \"INVALIDA\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "4b559e6b-6d9c-4997-8d2a-0f626992c860",
+      "name": "Formulario web (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        240
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "multiimpo-consulta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "3fa29c97-f859-439c-9f93-bb156721e43f"
+    },
+    {
+      "id": "3c9349dc-0c43-49bb-8f47-070dba0422f3",
+      "name": "Normalizar formulario",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w1",
+              "name": "canal",
+              "value": "formulario",
+              "type": "string"
+            },
+            {
+              "id": "w2",
+              "name": "nombre",
+              "value": "={{ ($json.body?.nombre || \"Sin nombre\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "w3",
+              "name": "contacto",
+              "value": "={{ ($json.body?.email || $json.body?.telefono || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "w4",
+              "name": "mensaje",
+              "value": "={{ ($json.body?.mensaje || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "w5",
+              "name": "sessionId",
+              "value": "={{ $json.body?.email || $json.body?.telefono || $execution.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d55e7510-067a-44c4-b0bf-44837b2a6558",
+      "name": "¿Decisión válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [\"responder\",\"registrar_pedido\",\"derivar_humano\"].includes($json.output?.accion) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ ($json.output?.respuesta || \"\").trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "7f4e6e80-5377-4ea0-b58d-9b1af61177a8",
+      "name": "Armar resultado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.canal }}"
+            },
+            {
+              "id": "r2",
+              "name": "nombre",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.nombre }}"
+            },
+            {
+              "id": "r3",
+              "name": "contacto",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.contacto }}"
+            },
+            {
+              "id": "r4",
+              "name": "mensaje",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.mensaje }}"
+            },
+            {
+              "id": "r5",
+              "name": "accion",
+              "type": "string",
+              "value": "={{ $json.output.accion }}"
+            },
+            {
+              "id": "r6",
+              "name": "categoria",
+              "type": "string",
+              "value": "={{ $json.output.categoria || \"otro\" }}"
+            },
+            {
+              "id": "r7",
+              "name": "prioridad",
+              "type": "string",
+              "value": "={{ $json.output.prioridad || \"media\" }}"
+            },
+            {
+              "id": "r8",
+              "name": "respuesta",
+              "type": "string",
+              "value": "={{ $json.output.respuesta.replaceAll(\"**\", \"*\").trim() }}"
+            },
+            {
+              "id": "r9",
+              "name": "motivo",
+              "type": "string",
+              "value": "={{ $json.output.motivo || \"\" }}"
+            },
+            {
+              "id": "r10",
+              "name": "pedido",
+              "type": "object",
+              "value": "={{ $json.output.pedido || {} }}"
+            },
+            {
+              "id": "r11",
+              "name": "estado",
+              "type": "string",
+              "value": "OK"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4b13a0c0-b7c2-4387-8050-787a35dd264b",
+      "name": "Resultado de contingencia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "canal",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.canal }}"
+            },
+            {
+              "id": "e2",
+              "name": "nombre",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.nombre }}"
+            },
+            {
+              "id": "e3",
+              "name": "contacto",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.contacto }}"
+            },
+            {
+              "id": "e4",
+              "name": "mensaje",
+              "type": "string",
+              "value": "={{ $('¿Consulta válida?').item.json.mensaje }}"
+            },
+            {
+              "id": "e5",
+              "name": "accion",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "e6",
+              "name": "categoria",
+              "type": "string",
+              "value": "otro"
+            },
+            {
+              "id": "e7",
+              "name": "prioridad",
+              "type": "string",
+              "value": "alta"
+            },
+            {
+              "id": "e8",
+              "name": "respuesta",
+              "type": "string",
+              "value": "Perdón, tuvimos un problema para procesar tu consulta. Ya se la pasamos a alguien del equipo y te responden a la brevedad (de 8 a 18 hs) 🙌"
+            },
+            {
+              "id": "e9",
+              "name": "motivo",
+              "type": "string",
+              "value": "={{ $json.error ? \"Fallo del agente: \" + ($json.error.message || $json.error) : \"Salida del LLM nula o con acción inválida\" }}"
+            },
+            {
+              "id": "e10",
+              "name": "pedido",
+              "type": "object",
+              "value": "={{ {} }}"
+            },
+            {
+              "id": "e11",
+              "name": "estado",
+              "type": "string",
+              "value": "ERROR_IA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f817bda5-246b-47e8-b116-bf6e5160636f",
+      "name": "Decidir acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        120
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "responder",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "responder"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "registrar_pedido",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "registrar_pedido"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "derivar_humano",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "derivar_humano"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "error"
+        }
+      }
+    },
+    {
+      "id": "27277bea-8ea6-4b45-94fc-040370da5d5d",
+      "name": "Registrar consulta (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1620,
+        120
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "14ieukk7Fm_jlcxJOjyvpak8rdcjnBMXmkZW9YmTiXOk",
+          "cachedResultName": "Logs WhatsApp MultiImpo"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Consultas_IA"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.setZone(\"America/Argentina/Buenos_Aires\").toFormat(\"dd/LL/yyyy HH:mm\") }}",
+            "Canal": "={{ $('Decidir acción').item.json.canal }}",
+            "Cliente": "={{ $('Decidir acción').item.json.nombre }}",
+            "Contacto": "={{ $('Decidir acción').item.json.contacto }}",
+            "Mensaje": "={{ $('Decidir acción').item.json.mensaje }}",
+            "Accion": "={{ $('Decidir acción').item.json.accion }}",
+            "Categoria": "={{ $('Decidir acción').item.json.categoria }}",
+            "Prioridad": "={{ $('Decidir acción').item.json.prioridad }}",
+            "Respuesta": "={{ $('Decidir acción').item.json.respuesta }}",
+            "Estado": "={{ $('Decidir acción').item.json.estado }}"
+          },
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Canal",
+              "displayName": "Canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cliente",
+              "displayName": "Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contacto",
+              "displayName": "Contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mensaje",
+              "displayName": "Mensaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion",
+              "displayName": "Accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Categoria",
+              "displayName": "Categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "23pUc5HUK4LddJ6X",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "7fed77cf-6125-4223-9379-c2e6e9e11e75",
+      "name": "Registrar pedido (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1380,
+        40
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "14ieukk7Fm_jlcxJOjyvpak8rdcjnBMXmkZW9YmTiXOk",
+          "cachedResultName": "Logs WhatsApp MultiImpo"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Pedidos_IA"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.setZone(\"America/Argentina/Buenos_Aires\").toFormat(\"dd/LL/yyyy HH:mm\") }}",
+            "Canal": "={{ $('Decidir acción').item.json.canal }}",
+            "Cliente": "={{ $('Decidir acción').item.json.nombre }}",
+            "Contacto": "={{ $('Decidir acción').item.json.contacto }}",
+            "Producto": "={{ $('Decidir acción').item.json.pedido.producto }}",
+            "Cantidad": "={{ $('Decidir acción').item.json.pedido.cantidad }}",
+            "Localidad": "={{ $('Decidir acción').item.json.pedido.localidad }}",
+            "Medio_pago": "={{ $('Decidir acción').item.json.pedido.medio_pago }}",
+            "Estado": "Pendiente de confirmación"
+          },
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Canal",
+              "displayName": "Canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cliente",
+              "displayName": "Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contacto",
+              "displayName": "Contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Producto",
+              "displayName": "Producto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cantidad",
+              "displayName": "Cantidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Localidad",
+              "displayName": "Localidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Medio_pago",
+              "displayName": "Medio_pago",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "23pUc5HUK4LddJ6X",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "1c2117b8-5a65-411b-9a16-267908c06d4e",
+      "name": "Avisar al equipo (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "equipo@tu-empresa.com",
+        "subject": "=[Multiimpo] Derivación {{ $('Decidir acción').item.json.prioridad.toUpperCase() }} – {{ $('Decidir acción').item.json.categoria }} ({{ $('Decidir acción').item.json.canal }})",
+        "emailType": "html",
+        "message": "=<p><b>Un cliente necesita atención humana.</b></p><p><b>Canal:</b> {{ $('Decidir acción').item.json.canal }}<br><b>Cliente:</b> {{ $('Decidir acción').item.json.nombre }}<br><b>Contacto:</b> {{ $('Decidir acción').item.json.contacto }}<br><b>Prioridad:</b> {{ $('Decidir acción').item.json.prioridad }}</p><p><b>Mensaje:</b><br>{{ $('Decidir acción').item.json.mensaje }}</p><p><b>Motivo de la derivación:</b> {{ $('Decidir acción').item.json.motivo }}</p><p><b>Respuesta enviada al cliente:</b><br>{{ $('Decidir acción').item.json.respuesta }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "9203804b-313f-4f52-bf96-ae520a99227a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7sMjpWuBfsKItJ7v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "89ce0149-8778-4390-9d0b-255678e806bb",
+      "name": "Alerta: falla del agente (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "equipo@tu-empresa.com",
+        "subject": "[Multiimpo] El agente no pudo responder una consulta",
+        "emailType": "html",
+        "message": "=<p>El agente falló o devolvió una salida inválida. El cliente recibió un mensaje de contingencia.</p><p><b>Canal:</b> {{ $('Decidir acción').item.json.canal }}<br><b>Contacto:</b> {{ $('Decidir acción').item.json.contacto }}<br><b>Mensaje:</b> {{ $('Decidir acción').item.json.mensaje }}</p><p><b>Detalle:</b> {{ $('Decidir acción').item.json.motivo }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "346e2e78-e9f2-4e19-93ad-8f942cb2826f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7sMjpWuBfsKItJ7v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "3704231d-6c47-4275-a6c5-6b91a7d7c515",
+      "name": "Responder al cliente",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1860,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ output: $('Decidir acción').item.json.respuesta, accion: $('Decidir acción').item.json.accion, estado: $('Decidir acción').item.json.estado }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a5a6e487-f2a5-4d87-8513-55fd8f9e7b2a",
+      "name": "Error Trigger (falla del workflow)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        700
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "02a4dbc4-76a9-4d32-afa3-fa76c489aaa0",
+      "name": "Alerta: workflow caído (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        700
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "equipo@tu-empresa.com",
+        "subject": "=[Multiimpo] Falló el workflow {{ $json.workflow.name }}",
+        "emailType": "html",
+        "message": "=<p>Falló una ejecución en producción.</p><p><b>Nodo:</b> {{ $json.execution.lastNodeExecuted }}<br><b>Error:</b> {{ $json.execution.error.message }}<br><b>Ejecución:</b> {{ $json.execution.url }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "5d594f3f-e57d-47bb-b9ae-011437bdec9a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7sMjpWuBfsKItJ7v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "48efeabd-78ab-4e6c-b856-47d91a9cb788",
+      "name": "Sticky Note 6c81c9ef",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -900
+      ],
+      "parameters": {
+        "content": "## 1. Ingesta RAG (correr al actualizar FAQ o catálogo)\nFAQ (Set) → chunks 500/50 → embeddings Gemini → colección `multiimpo_faq`.\nCatálogo (Google Sheets, 248 productos) → 1 documento por producto → **tandas de 80 + pausa de 65 s** (la cuenta gratis de Gemini permite 100 embeddings/min) → colección `multiimpo_catalogo` (se vacía solo en la 1ª tanda).",
+        "color": 4,
+        "width": 1780,
+        "height": 170
+      }
+    },
+    {
+      "id": "ace60762-f85b-462d-b310-8845e78b5379",
+      "name": "Sticky Note 40d16bea",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -200
+      ],
+      "parameters": {
+        "content": "## 2. Entradas + validación\nChat web y formulario (webhook) se normalizan al mismo formato. **Validación:** mensaje vacío o > 1500 caracteres → respuesta 400 sin gastar LLM.",
+        "color": 5,
+        "width": 560,
+        "height": 150
+      }
+    },
+    {
+      "id": "c1e2ac24-004b-4a65-853d-bf049261e257",
+      "name": "Sticky Note 2e4ae6fe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -200
+      ],
+      "parameters": {
+        "content": "## 3. Agente que decide\nRAG + memoria + salida estructurada. Elige responder / registrar_pedido / derivar_humano. **Errores:** si el agente falla (timeout del Vector Store, API caída) o devuelve una salida nula o inválida → resultado de contingencia.",
+        "color": 6,
+        "width": 640,
+        "height": 150
+      }
+    },
+    {
+      "id": "779cd1d6-7d12-498c-8523-acb750be1ba2",
+      "name": "Sticky Note a416668a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -200
+      ],
+      "parameters": {
+        "content": "## 4. Acciones y salidas\nPedido → fila en Pedidos_IA. Derivación → mail al equipo. Error → alerta por mail. Siempre: fila en Consultas_IA + respuesta al cliente. Sheets y Gmail con \"continuar ante error\" para que el cliente siempre reciba respuesta.",
+        "color": 3,
+        "width": 860,
+        "height": 150
+      }
+    },
+    {
+      "id": "7ef18e47-bb01-4c78-8a1e-94048d0c8136",
+      "name": "Sticky Note 5f48ebe4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        560
+      ],
+      "parameters": {
+        "content": "## 5. Falla general\nSi una ejecución de producción se cae, el Error Trigger manda una alerta por mail.",
+        "color": 2,
+        "width": 420,
+        "height": 110
+      }
+    },
+    {
+      "id": "42d96cde-224b-4cd1-98de-0fd6496d1d6a",
+      "name": "buscar_faq",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        620,
+        560
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Preguntas frecuentes de Multiimpo: envíos y costos por zona (CABA, GBA, interior), medios de pago, horario de atención, cómo hacer un pedido, compatibilidad, reclamos y garantía. Usala para cualquier consulta que no sea sobre un producto puntual.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "multiimpo_faq"
+        },
+        "topK": 4
+      }
+    },
+    {
+      "id": "0e1ffd72-f6ae-4654-836b-e4aafcd4f99d",
+      "name": "Embeddings Gemini (consulta FAQ)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        620,
+        740
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bxXE3lfDhORroxTp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "e70ccf6c-b7bb-415e-a15a-e6853de23ebd",
+      "name": "Tandas de 80 productos",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        760,
+        -700
+      ],
+      "parameters": {
+        "batchSize": 80,
+        "options": {}
+      }
+    },
+    {
+      "id": "95088955-2386-4211-b312-8ba5ec3452c7",
+      "name": "Pausa 65 s (cuota Gemini)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        -700
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 65,
+        "unit": "seconds"
+      },
+      "webhookId": "304b26ae-6ce9-40b5-af40-b3a95ce747da"
+    }
+  ],
+  "connections": {
+    "Indexar base de conocimiento": {
+      "main": [
+        [
+          {
+            "node": "Documento FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Documento FAQ": {
+      "main": [
+        [
+          {
+            "node": "Vector Store: indexar FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store: indexar FAQ": {
+      "main": [
+        [
+          {
+            "node": "Leer catálogo (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (FAQ)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store: indexar FAQ",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loader FAQ": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Store: indexar FAQ",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Splitter FAQ (500/50)": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Loader FAQ",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer catálogo (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Producto a texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (catálogo)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store: indexar catálogo",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loader catálogo": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Store: indexar catálogo",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat web (Chat Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar chat": {
+      "main": [
+        [
+          {
+            "node": "¿Consulta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Consulta válida?": {
+      "main": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: consulta inválida (400)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Multiimpo (decide acción)": {
+      "main": [
+        [
+          {
+            "node": "¿Decisión válida?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado de contingencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.5 Flash-Lite": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria por cliente": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salida estructurada (decisión)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formulario web (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar formulario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar formulario": {
+      "main": [
+        [
+          {
+            "node": "¿Consulta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Decisión válida?": {
+      "main": [
+        [
+          {
+            "node": "Armar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado de contingencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar resultado": {
+      "main": [
+        [
+          {
+            "node": "Decidir acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de contingencia": {
+      "main": [
+        [
+          {
+            "node": "Decidir acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir acción": {
+      "main": [
+        [
+          {
+            "node": "Registrar consulta (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar pedido (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar al equipo (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta: falla del agente (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar consulta (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Responder al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar pedido (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Registrar consulta (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al equipo (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Registrar consulta (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta: falla del agente (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Registrar consulta (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger (falla del workflow)": {
+      "main": [
+        [
+          {
+            "node": "Alerta: workflow caído (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_catalogo": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (consulta catálogo)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "buscar_catalogo",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (consulta FAQ)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "buscar_faq",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_faq": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente Multiimpo (decide acción)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Producto a texto": {
+      "main": [
+        [
+          {
+            "node": "Tandas de 80 productos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tandas de 80 productos": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Vector Store: indexar catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store: indexar catálogo": {
+      "main": [
+        [
+          {
+            "node": "Pausa 65 s (cuota Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa 65 s (cuota Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Tandas de 80 productos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
